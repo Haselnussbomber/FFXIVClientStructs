@@ -8,7 +8,7 @@ public unsafe partial struct GameWindow {
     public static partial GameWindow* Instance();
 
     [FieldOffset(0x00)] public int ArgumentCount;
-    [FieldOffset(0x08)] public CStringPointer* Arguments;
+    [FieldOffset(0x08), GenerateSpan] public CStringPointer* Arguments;
     [FieldOffset(0x10)] public float FrameDeltaTime;
     [FieldOffset(0x18)] public nint WindowHandle;
     [FieldOffset(0x20)] public int WindowWidth; // Only used and correct if in Windowed Mode
@@ -19,6 +19,4 @@ public unsafe partial struct GameWindow {
 
     [FieldOffset(0x58)] public int MinWidth;
     [FieldOffset(0x5C)] public int MinHeight;
-
-    public Span<CStringPointer> ArgumentsSpan => new(Arguments, ArgumentCount);
 }

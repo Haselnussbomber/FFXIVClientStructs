@@ -28,8 +28,8 @@ public unsafe partial struct CharacterBase {
     [FieldOffset(0x9C)] public int SlotCount; // model slots
     [FieldOffset(0xA0)] public Skeleton* Skeleton; // Client::Graphics::Render::Skeleton
 
-    [FieldOffset(0xA8)] public Model** Models; // size = SlotCount
-    [FieldOffset(0xB0)] public VfxResourceInstance** VfxResourceInstances; // size = SlotCount
+    [FieldOffset(0xA8), GenerateSpan(nameof(SlotCount))] public Model** Models; // size = SlotCount
+    [FieldOffset(0xB0), GenerateSpan(nameof(SlotCount))] public VfxResourceInstance** VfxResourceInstances; // size = SlotCount
 
     [FieldOffset(0xD8)] public Attach Attach;
     [FieldOffset(0x150)] public void* PostBoneDeformer; // Client::Graphics::Scene::PostBoneDeformer ptr
@@ -45,7 +45,7 @@ public unsafe partial struct CharacterBase {
     [FieldOffset(0x270)] public ConstantBuffer* CharacterDataCBuffer; // Size has been observed to be 0xB0, contents may be InstanceParameter
     [FieldOffset(0x278)] private ConstantBuffer* UnkCBuffer; // Size is also 0xB0
 
-    [FieldOffset(0x288)] public Texture** ColorTableTextures; // each one corresponds to a material, size = SlotCount * MaterialsPerSlot
+    [FieldOffset(0x288), GenerateSpan("SlotCount * MaterialsPerSlot")] public Texture** ColorTableTextures; // each one corresponds to a material, size = SlotCount * MaterialsPerSlot
 
     [FieldOffset(0x290)] public Vector4 Tint;
     [FieldOffset(0x2A0)] private float GlobalScale; // maybe? see vf98
@@ -69,7 +69,7 @@ public unsafe partial struct CharacterBase {
 
     [FieldOffset(0x308)] public SlotStagingArea* PerSlotStagingArea;
 
-    [FieldOffset(0x350)] public MaterialResourceHandle** Materials; // size = SlotCount * MaterialsPerSlot
+    [FieldOffset(0x350), GenerateSpan("SlotCount * MaterialsPerSlot")] public MaterialResourceHandle** Materials; // size = SlotCount * MaterialsPerSlot
 
     [FieldOffset(0x358)] public void* EID; // Client::System::Resource::Handle::ElementIdResourceHandle - EID file for base skeleton
 
@@ -118,11 +118,6 @@ public unsafe partial struct CharacterBase {
         get => StateFlags.HasFlag(StateFlag.VieraEarsChanging);
         set => StateFlags = value ? StateFlags | StateFlag.VieraEarsChanging : StateFlags & ~StateFlag.VieraEarsChanging;
     }
-
-    public Span<Pointer<Model>> ModelsSpan => new(Models, SlotCount);
-    public Span<Pointer<VfxResourceInstance>> VfxResourceInstancesSpan => new(VfxResourceInstances, SlotCount);
-    public Span<Pointer<Texture>> ColorTableTexturesSpan => new(ColorTableTextures, SlotCount * MaterialsPerSlot);
-    public Span<Pointer<MaterialResourceHandle>> MaterialsSpan => new(Materials, SlotCount * MaterialsPerSlot);
 
     /// <summary>
     /// Creates a new character based on the given model ID, customization data, and equipment IDs.

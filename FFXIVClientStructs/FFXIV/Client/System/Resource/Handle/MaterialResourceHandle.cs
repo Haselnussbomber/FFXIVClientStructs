@@ -18,8 +18,8 @@ public unsafe partial struct MaterialResourceHandle {
     /// </summary>
     [FieldOffset(0xC0)] public Material* Material;
     [FieldOffset(0xC8)] public ShaderPackageResourceHandle* ShaderPackageResourceHandle;
-    [FieldOffset(0xD0)] public TextureEntry* Textures;
-    [FieldOffset(0xD8)] public AttributeSetEntry* AttributeSets;
+    [FieldOffset(0xD0), GenerateSpan] public TextureEntry* Textures;
+    [FieldOffset(0xD8), GenerateSpan("UvSetCount + ColorSetCount")] public AttributeSetEntry* AttributeSets;
     [FieldOffset(0xE0)] public byte* Strings;
     [FieldOffset(0xE8)] public byte* AdditionalData;
     [FieldOffset(0xF0)] public byte* DataSet;
@@ -33,12 +33,6 @@ public unsafe partial struct MaterialResourceHandle {
     /// Size of the memory block that contains the texture and attribute set entries, the strings, the additional data and the data set.
     /// </summary>
     [FieldOffset(0x100)] public ushort TotalDataSize;
-
-    public Span<TextureEntry> TexturesSpan
-        => new(Textures, TextureCount);
-
-    public Span<AttributeSetEntry> AttributeSetsSpan
-        => new(AttributeSets, UvSetCount + ColorSetCount);
 
     public uint DataFlags
         => AdditionalDataSize >= 4 ? *(uint*)AdditionalData : 0u;

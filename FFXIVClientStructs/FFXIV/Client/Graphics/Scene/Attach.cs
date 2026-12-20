@@ -29,9 +29,7 @@ public unsafe partial struct Attach {
     [FieldOffset(0x60), CExporterUnion("Owner")] public Skeleton* OwnerSkeleton; // ExecuteType 4
     [FieldOffset(0x60), CExporterUnion("Owner")] public CharacterBase* OwnerCharacter; // ExecuteType 3
     [FieldOffset(0x68)] public int AttachmentCount;
-    [FieldOffset(0x70)] public Attachment* SkeletonBoneAttachments;
-
-    public Span<Pointer<Attachment>> SkeletonBoneAttachmentsSpan => new(SkeletonBoneAttachments, AttachmentCount);
+    [FieldOffset(0x70), GenerateSpan(nameof(AttachmentCount))] public Attachment* SkeletonBoneAttachments;
 
     [StructLayout(LayoutKind.Explicit, Size = 0x58)]
     public struct Attachment {

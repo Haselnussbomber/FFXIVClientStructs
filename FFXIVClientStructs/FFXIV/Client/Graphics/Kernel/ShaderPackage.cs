@@ -42,16 +42,14 @@ public unsafe partial struct ShaderPackage {
     [FieldOffset(0xD0)] public ushort MaterialConstantBufferSize;
 
     // the following counts are totals shared by shaders in the shpk, they are not all used for all shaders
-    [FieldOffset(0xD4)]
-    public ushort MaterialElementCount; // these are individual elements within the material constant buffer
+    [FieldOffset(0xD4)] public ushort MaterialElementCount; // these are individual elements within the material constant buffer
 
     [FieldOffset(0xD8)] public ushort ConstantCount;
     [FieldOffset(0xDC)] public ushort SamplerCount;
     [FieldOffset(0xE0)] public ushort TextureCount;
     [FieldOffset(0xE4)] private ushort Unk2Count;
 
-    [FieldOffset(0xE8)]
-    public ushort SystemKeyCount; // keys are all CRC32 but no idea what bytes they are actually CRC32s of 
+    [FieldOffset(0xE8)] public ushort SystemKeyCount; // keys are all CRC32 but no idea what bytes they are actually CRC32s of 
 
     [FieldOffset(0xEC)] public ushort SceneKeyCount;
 
@@ -59,48 +57,25 @@ public unsafe partial struct ShaderPackage {
 
     // following are arrays
     // these are all pre-allocated with the ShaderPackage object in one block of memory
-    [FieldOffset(0xF8)] public MaterialElement* MaterialElements;
-    [FieldOffset(0x100)] public ConstantSamplerUnknown* Constants;
-    [FieldOffset(0x108)] public ConstantSamplerUnknown* Samplers;
+    [FieldOffset(0xF8), GenerateSpan] public MaterialElement* MaterialElements;
+    [FieldOffset(0x100), GenerateSpan] public ConstantSamplerUnknown* Constants;
+    [FieldOffset(0x108), GenerateSpan] public ConstantSamplerUnknown* Samplers;
 
-    [FieldOffset(0x110)] public ConstantSamplerUnknown* Textures;
+    [FieldOffset(0x110), GenerateSpan] public ConstantSamplerUnknown* Textures;
     [FieldOffset(0x118)] private ConstantSamplerUnknown* Unknowns2;
 
-    [FieldOffset(0x120)] public void* MaterialElementDefaults;
+    [FieldOffset(0x120)] public void* MaterialElementDefaults; // TODO: change to byte*, add GenerateSpan(nameof(MaterialConstantBufferSize))
 
     // again these are all CRC32s
-    [FieldOffset(0x128)] public uint* SystemKeys;
-    [FieldOffset(0x130)] public uint* SceneKeys;
-    [FieldOffset(0x138)] public uint* MaterialKeys;
-    [FieldOffset(0x140)] public uint* SystemValues;
-    [FieldOffset(0x148)] public uint* SceneValues;
-    [FieldOffset(0x150)] public uint* MaterialValues;
+    [FieldOffset(0x128), GenerateSpan] public uint* SystemKeys;
+    [FieldOffset(0x130), GenerateSpan] public uint* SceneKeys;
+    [FieldOffset(0x138), GenerateSpan] public uint* MaterialKeys;
+    [FieldOffset(0x140), GenerateSpan(nameof(SystemKeyCount))] public uint* SystemValues;
+    [FieldOffset(0x148), GenerateSpan(nameof(SceneKeyCount))] public uint* SceneValues;
+    [FieldOffset(0x150), GenerateSpan(nameof(MaterialKeyCount))] public uint* MaterialValues;
     [FieldOffset(0x158)] public uint SubviewValue1;
     [FieldOffset(0x15C)] public uint SubviewValue2;
 
-    public Span<MaterialElement> MaterialElementsSpan
-        => new(MaterialElements, MaterialElementCount);
-
-    public Span<ConstantSamplerUnknown> ConstantsSpan
-        => new(Constants, ConstantCount);
-    public Span<ConstantSamplerUnknown> SamplersSpan
-        => new(Samplers, SamplerCount);
-    public Span<ConstantSamplerUnknown> TexturesSpan
-        => new(Textures, TextureCount);
-
     public Span<byte> MaterialElementDefaultsSpan
         => new(MaterialElementDefaults, MaterialConstantBufferSize);
-
-    public Span<uint> SystemKeysSpan
-        => new(SystemKeys, SystemKeyCount);
-    public Span<uint> SceneKeysSpan
-        => new(SceneKeys, SceneKeyCount);
-    public Span<uint> MaterialKeysSpan
-        => new(MaterialKeys, MaterialKeyCount);
-    public Span<uint> SystemValuesSpan
-        => new(SystemValues, SystemKeyCount);
-    public Span<uint> SceneValuesSpan
-        => new(SceneValues, SceneKeyCount);
-    public Span<uint> MaterialValuesSpan
-        => new(MaterialValues, MaterialKeyCount);
 }

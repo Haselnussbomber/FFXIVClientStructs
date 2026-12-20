@@ -34,11 +34,9 @@ public unsafe partial struct InputData {
     [FieldOffset(0x9B2)] public bool GamepadInputsButtonsChanged;
     [FieldOffset(0x9B3)] public GamepadInputsFilter CurrentGamepadInputsFilter;
     [FieldOffset(0x9B4)] public int NumKeybinds; // amount of InputIds
-    [FieldOffset(0x9B8)] public Keybind* Keybinds; // index is InputId
+    [FieldOffset(0x9B8), GenerateSpan(nameof(NumKeybinds))] public Keybind* Keybinds; // index is InputId
 
     [FieldOffset(0x9C8)] public InputCodeModifiedInterface* InputCodeModifiedCallback;
-
-    public Span<Keybind> GetKeybindSpan() => new(Keybinds, NumKeybinds);
 
     [VirtualFunction(2)]
     public partial void SetKeybind(InputId inputId, Keybind* keybind);

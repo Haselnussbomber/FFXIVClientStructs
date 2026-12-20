@@ -38,19 +38,13 @@ public unsafe partial struct Material {
     /// <summary>
     /// Each of these values corresponds to a key in <see cref="ShaderPackage.MaterialKeys"/>, in the same order.
     /// </summary>
-    [FieldOffset(0x20)] public uint* ShaderKeyValues;
+    [FieldOffset(0x20), GenerateSpan(nameof(ShaderKeyCount))] public uint* ShaderKeyValues;
     [FieldOffset(0x28)] public ConstantBuffer* MaterialParameterCBuffer; // arbitrary size and contents, defined by the shader package
-    [FieldOffset(0x48)] public TextureEntry* Textures;
+    [FieldOffset(0x48), GenerateSpan] public TextureEntry* Textures;
     [FieldOffset(0x50)] public ushort TextureCount;
 
     public int ShaderKeyCount
         => (int)((uint*)Textures - ShaderKeyValues);
-
-    public Span<uint> ShaderKeyValuesSpan
-        => new(ShaderKeyValues, ShaderKeyCount);
-
-    public Span<TextureEntry> TexturesSpan
-        => new(Textures, TextureCount);
 
     /// <summary>
     /// Adjusts sampler flags in the same way as the mtrl loader.

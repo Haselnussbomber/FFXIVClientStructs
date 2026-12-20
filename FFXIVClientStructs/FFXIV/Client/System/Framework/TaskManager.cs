@@ -9,15 +9,13 @@ public unsafe partial struct TaskManager {
 
     [FieldOffset(0x08), Obsolete("Use Pool")] public TaskManagerOsData OsData;
     [FieldOffset(0x08)] public JobPool Pool;
-    [FieldOffset(0x58)] public RootTask* TaskList;
+    [FieldOffset(0x58), GenerateSpan(nameof(TaskCount))] public RootTask* TaskList;
     [FieldOffset(0x60)] public uint TaskCount;
     [FieldOffset(0x68)] public void* UserData; // Set to a float* to Framework->FrameDelta
 
     // Lower priority = executed first
     [MemberFunction("8B C2 48 6B D0 78 48 03 51 58")]
     public partial void AddTask(uint priority, Task* task);
-
-    public Span<RootTask> TaskListSpan => new(TaskList, (int)TaskCount);
 
     [MemberFunction("E8 ?? ?? ?? ?? 48 8B 8B ?? ?? ?? ?? 48 85 C9 74 ?? F3 0F 10 8B")]
     public partial void ExecuteAllTasks(float* dt);
@@ -34,7 +32,7 @@ public unsafe partial struct TaskManager {
     [StructLayout(LayoutKind.Explicit, Size = 0x4C)]
     public partial struct JobPool {
         [FieldOffset(0x00)] public bool Initialized;
-        [FieldOffset(0x08)] public InnerThread** Threads;
+        [FieldOffset(0x08)] public InnerThread** Threads; // TODO: add GenerateSpan
         [FieldOffset(0x10)] public int ThreadCount;
 
         /// <summary> Threads pass the address of this field, <c>JobPool + 0x38</c>, to every task they run. Nothing reads it. </summary>
@@ -44,7 +42,7 @@ public unsafe partial struct TaskManager {
         /// <summary> Incremented once per thread by the TaskManager finalizer. Nothing reads it. </summary>
         [FieldOffset(0x48)] private int Unk48;
 
-        public Span<Pointer<InnerThread>> ThreadsSpan => new(Threads, ThreadCount);
+        public Span<Pointer<InnerThread>> ThreadsSpan => new(Threads, ThreadCount); // TODO: remove
 
         /// <summary> Signals every thread that has fewer than 2 pending wakes. </summary>
         [MemberFunction("E8 ?? ?? ?? ?? 48 8B 4C 24 ?? BA ?? ?? ?? ?? FF 15")]

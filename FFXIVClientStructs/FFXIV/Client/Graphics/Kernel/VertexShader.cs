@@ -27,7 +27,7 @@ public unsafe partial struct VertexShader {
 
     [FieldOffset(0x60)] public Input DeclaredInputs;
     [FieldOffset(0x64)] public Input UsedInputs;
-    [FieldOffset(0x68)] public byte* DxbcBlob;
+    [FieldOffset(0x68)] public byte* DxbcBlob; // TODO: GenerateSpan?
     [FieldOffset(0x70)] public void* DirectXObject;
 
     public Span<byte> DxbcBlobSpan

@@ -54,9 +54,7 @@ public unsafe partial struct LookAtIkModule {
         [FieldOffset(0x38)] public uint BoneCount;
         [FieldOffset(0x3C)] public float Amount; // Multiplied by each bone's BaseWeight to produce its FinalWeight
         [FieldOffset(0x40)] public GroupFlags Flags;
-        [FieldOffset(0x48)] public LookAtBone* Bones;
-
-        public Span<LookAtBone> BonesSpan => new(Bones, (int)BoneCount);
+        [FieldOffset(0x48), GenerateSpan] public LookAtBone* Bones;
     }
 
     [Flags]

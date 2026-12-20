@@ -4,6 +4,8 @@ using FFXIVClientStructs.FFXIV.Client.System.Resource.Handle;
 
 namespace FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
 
+// TODO: rename fields, add GenerateSpan
+
 // Client::Graphics::Scene::Terrain
 //   Client::Graphics::Scene::DrawObject
 //     Client::Graphics::Scene::Object

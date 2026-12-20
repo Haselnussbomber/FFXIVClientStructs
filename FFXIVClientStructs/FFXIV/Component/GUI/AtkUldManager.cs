@@ -9,13 +9,13 @@ namespace FFXIVClientStructs.FFXIV.Component.GUI;
 [GenerateInterop]
 [StructLayout(LayoutKind.Explicit, Size = 0x90)]
 public unsafe partial struct AtkUldManager {
-    [FieldOffset(0x00), GenerateSpan(nameof(AssetCount))] public AtkUldAsset* Assets; // array with size AssetCount, "ashd" (asset) header
+    [FieldOffset(0x00), GenerateSpan] public AtkUldAsset* Assets; // array with size AssetCount, "ashd" (asset) header
     [FieldOffset(0x08), GenerateSpan] public AtkUldPartsList* PartsList; // array with size PartsListCount, "tphd" header
     /// <remarks>
     /// Needs to be cast to <see cref="AtkUldComponentInfo"/>* if <see cref="BaseType"/> is <see cref="AtkUldManagerBaseType.Component"/>,<br/>
     /// or to <see cref="AtkUldWidgetInfo"/>* if <see cref="BaseType"/> is <see cref="AtkUldManagerBaseType.Widget"/>.
     /// </remarks>
-    [FieldOffset(0x10), GenerateSpan(nameof(ObjectCount))] public AtkUldObjectInfo* Objects;
+    [FieldOffset(0x10), GenerateSpan] public AtkUldObjectInfo* Objects;
     [FieldOffset(0x18)] public AtkUldComponentDataBase* ComponentData; // need to cast this to the appropriate one for your component type
     [FieldOffset(0x20)] public ushort AssetCount;
     [FieldOffset(0x22)] public ushort PartsListCount;

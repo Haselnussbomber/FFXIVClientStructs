@@ -31,7 +31,7 @@ public unsafe partial struct Skeleton {
     // 1. OwnerCharacter->Skeleton->AttachBonesSpan; find bone by BoneIndex matching Attach.BoneIdx
     // 2. Use the found bone's index to get the BoneIndexMask from OwnerCharacter->Skeleton->BoneMasksSpan
     // 3. Use the BoneIndexMask to get the Partial Skeleton index and Bone index in the owner's skeleton
-    [FieldOffset(0x88)] public Bone* AttachBones;
+    [FieldOffset(0x88), GenerateSpan] public Bone* AttachBones;
 
     [StructLayout(LayoutKind.Explicit, Size = 0x40)]
     public struct Bone {
@@ -42,7 +42,7 @@ public unsafe partial struct Skeleton {
     }
 
     [FieldOffset(0xA0)] public uint AttachBoneCount;
-    [FieldOffset(0x98)] public BoneIndexMask* AttachBoneMasks;
+    [FieldOffset(0x98), GenerateSpan(nameof(AttachBoneCount))] public BoneIndexMask* AttachBoneMasks;
 
     [FieldOffset(0xB8)] public CharacterBase* Owner;
 
@@ -56,8 +56,7 @@ public unsafe partial struct Skeleton {
     [FieldOffset(0xE9)] public sbyte Eyes2LookAtGroupIndex;
     [FieldOffset(0xEC)] public int IsUpdatingIk; // InterlockExchange this value as a mutex for the IK update task
 
-    public Span<Bone> AttachBonesSpan => new(AttachBones, (int)AttachBoneCount);
-    public Span<BoneIndexMask> BoneMasksSpan => new(AttachBoneMasks, (int)AttachBoneCount);
+    [Obsolete($"Use {nameof(AttachBoneMasksSpan)}")] public Span<BoneIndexMask> BoneMasksSpan => new(AttachBoneMasks, (int)AttachBoneCount);
 
     [MemberFunction("E8 ?? ?? ?? ?? 48 8B 8B ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 5D")]
     public partial void CreateLookIkModule();
