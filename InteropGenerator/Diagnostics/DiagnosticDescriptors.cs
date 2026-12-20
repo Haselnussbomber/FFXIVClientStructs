@@ -309,10 +309,20 @@ internal static class DiagnosticDescriptors {
     public static readonly DiagnosticDescriptor GenerateSpanMustBeValidPointer = new(
         "CSIG0501",
         "GenerateSpan must be used on a pointer with a valid type",
-        "Field {0} must be a typed pointer",
+        "Field '{0}' must be a typed pointer",
         "InteropGenerator.Field",
         DiagnosticSeverity.Error,
         true,
         "A field marked for span generation does not have a typed pointer."
+    );
+    
+    public static readonly DiagnosticDescriptor GenerateSpanLengthFieldNotFound = new(
+        "CSIG0502",
+        "GenerateSpan length field could not be found",
+        "Could not find length member '{0}' for field '{1}'",
+        "InteropGenerator.Field",
+        DiagnosticSeverity.Error,
+        true,
+        "The length field or property referenced by GenerateSpan does not exist on the containing type."
     );
 }

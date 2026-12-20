@@ -9,7 +9,7 @@ namespace InteropGenerator.Diagnostics.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class GenerateSpanAttributeIsValidAnalyzer : DiagnosticAnalyzer {
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [GenerateSpanMustBeValidPointer];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [GenerateSpanMustBeValidPointer, GenerateSpanLengthFieldNotFound];
 
     public override void Initialize(AnalysisContext context) {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -43,7 +43,27 @@ public sealed class GenerateSpanAttributeIsValidAnalyzer : DiagnosticAnalyzer {
                         fieldSymbol.Name));
                 }
 
-                // TODO: report when auto length field was not found
+                if (fieldSymbol.TryGetAttributeWithType(generateSpanAttribute, out var attributeData) && fieldSymbol.ContainingType is { } containingType) {
+                    string? expectedLengthMember = attributeData.ConstructorArguments switch {
+                        [{ Value: string lengthName }] => lengthName,
+                        [{ Value: int fixedLength }] when fixedLength == 0 => fieldSymbol.Name + "Count",
+                        _ => null
+                    };
+
+                    if (expectedLengthMember is not null) {
+                        bool exists = containingType.GetMembers(expectedLengthMember)
+                            .Any(m => m is IFieldSymbol or IPropertySymbol);
+
+                        if (!exists) {
+                            context.ReportDiagnostic(Diagnostic.Create(
+                                GenerateSpanLengthFieldNotFound,
+                                attributeData.ApplicationSyntaxReference?.GetSyntax().GetLocation()
+                                    ?? fieldSymbol.Locations.FirstOrDefault(),
+                                expectedLengthMember,
+                                fieldSymbol.Name));
+                        }
+                    }
+                }
             },
                 SymbolKind.Field);
         });
