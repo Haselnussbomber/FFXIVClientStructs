@@ -1,5 +1,7 @@
 namespace FFXIVClientStructs.Interop;
 
+// TODO: this has been moved to InteropGenerator.Runtime, so remove this
+
 // workaround for C# not supporting pointer types as generic arguments
 [StructLayout(LayoutKind.Sequential, Size = 0x8)]
 public readonly unsafe struct Pointer<T> : IEquatable<Pointer<T>>, IComparable<Pointer<T>> where T : unmanaged {

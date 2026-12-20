@@ -14,6 +14,23 @@ public static class ISymbolExtensions {
     private static readonly SymbolDisplayFormat ContainingTypesAndNamespaces = new(typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
     public static string GetFullyQualifiedName(this ISymbol symbol) => symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     public static string GetNameWithContainingTypeAndNamespace(this ISymbol symbol) => symbol.ToDisplayString(ContainingTypesAndNamespaces);
+    public static string GetPointerStructName(this ITypeSymbol pointedAtType) {
+        int pointerDepth = 0;
+        ITypeSymbol current = pointedAtType;
+
+        while (current is IPointerTypeSymbol nestedPointer) {
+            pointerDepth++;
+            current = nestedPointer.PointedAtType;
+        }
+
+        string typeName = current.GetFullyQualifiedName();
+
+        for (int i = 0; i < pointerDepth; i++) {
+            typeName = $"global::InteropGenerator.Runtime.Ptr<{typeName}>"; // TODO: rename Ptr to Pointer
+        }
+
+        return typeName;
+    }
 
     /// <summary>
     ///     Checks whether or not a given symbol has an attribute with the specified type.

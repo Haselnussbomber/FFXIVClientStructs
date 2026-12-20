@@ -376,18 +376,20 @@ public sealed partial class InteropGenerator {
 
                 if (fieldSymbol.Type is IPointerTypeSymbol pointerTypeSymbol && attributeSymbol.HasFullyQualifiedMetadataName(InteropTypeNames.GenerateSpanAttribute)) {
                     ImmutableArray<TypedConstant> args = attributeData.ConstructorArguments;
-                    string length;
 
-                    if (args.Length == 1 && args[0].Value is int fixedLength) // GenerateSpanAttribute(int fixedLength = 0)
-                        length = fixedLength == 0 ? fieldSymbol.Name + "Count" : fixedLength.ToString();
-                    else if (args.Length == 1 && args[0].Value is string lengthName) // GenerateSpanAttribute(string lengthName)
-                        length = lengthName;
-                    else
+                    string? length = attributeData.ConstructorArguments switch {
+                        [{ Value: string lengthName }] => lengthName,
+                        [{ Value: int fixedLength }] when fixedLength == 0 => fieldSymbol.Name + "Count",
+                        [{ Value: int fixedLength }] => fixedLength.ToString(),
+                        _ => null
+                    };
+
+                    if (length == null)
                         continue;
 
                     SpanInfo spanInfo = new(
                         fieldSymbol.Name,
-                        pointerTypeSymbol.PointedAtType.GetFullyQualifiedName(), // TODO: convert * to Pointer<>
+                        pointerTypeSymbol.PointedAtType.GetPointerStructName(),
                         length
                     );
 
