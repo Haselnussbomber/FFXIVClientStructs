@@ -375,11 +375,9 @@ public sealed partial class InteropGenerator {
                 }
 
                 if (fieldSymbol.Type is IPointerTypeSymbol pointerTypeSymbol && attributeSymbol.HasFullyQualifiedMetadataName(InteropTypeNames.GenerateSpanAttribute)) {
-                    ImmutableArray<TypedConstant> args = attributeData.ConstructorArguments;
-
                     string? length = attributeData.ConstructorArguments switch {
                         [{ Value: string lengthName }] => lengthName,
-                        [{ Value: int fixedLength }] when fixedLength == 0 => fieldSymbol.Name + "Count",
+                        [{ Value: int fixedLength }] when fixedLength == 0 => structSymbol.TryResolveAutoLengthName(fieldSymbol.Name, out string resolvedName) ? resolvedName : resolvedName,
                         [{ Value: int fixedLength }] => fixedLength.ToString(),
                         _ => null
                     };

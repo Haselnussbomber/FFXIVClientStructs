@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using InteropGenerator.Extensions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using static InteropGenerator.Diagnostics.DiagnosticDescriptors;
 
@@ -44,17 +45,23 @@ public sealed class GenerateSpanAttributeIsValidAnalyzer : DiagnosticAnalyzer {
                 }
 
                 if (fieldSymbol.TryGetAttributeWithType(generateSpanAttribute, out var attributeData) && fieldSymbol.ContainingType is { } containingType) {
-                    string? expectedLengthMember = attributeData.ConstructorArguments switch {
-                        [{ Value: string lengthName }] => lengthName,
-                        [{ Value: int fixedLength }] when fixedLength == 0 => fieldSymbol.Name + "Count",
-                        _ => null
-                    };
+                    string? explicitLengthMember = attributeData.ConstructorArguments is [{ Value: string lengthName }]
+                        ? lengthName
+                        : null;
 
-                    if (expectedLengthMember is not null) {
-                        bool exists = containingType.GetMembers(expectedLengthMember)
-                            .Any(m => m is IFieldSymbol or IPropertySymbol);
+                    bool isAutoLength = attributeData.ConstructorArguments is [{ Value: int fixedLength }] && fixedLength == 0;
 
-                        if (!exists) {
+                    if (explicitLengthMember is not null) {
+                        if (IsSimpleMemberPath(explicitLengthMember) && !containingType.GetMembers(explicitLengthMember).Any(m => m is IFieldSymbol or IPropertySymbol)) {
+                            context.ReportDiagnostic(Diagnostic.Create(
+                                GenerateSpanLengthFieldNotFound,
+                                attributeData.ApplicationSyntaxReference?.GetSyntax().GetLocation()
+                                    ?? fieldSymbol.Locations.FirstOrDefault(),
+                                explicitLengthMember,
+                                fieldSymbol.Name));
+                        }
+                    } else if (isAutoLength) {
+                        if (!containingType.TryResolveAutoLengthName(fieldSymbol.Name, out string expectedLengthMember)) {
                             context.ReportDiagnostic(Diagnostic.Create(
                                 GenerateSpanLengthFieldNotFound,
                                 attributeData.ApplicationSyntaxReference?.GetSyntax().GetLocation()
@@ -67,5 +74,17 @@ public sealed class GenerateSpanAttributeIsValidAnalyzer : DiagnosticAnalyzer {
             },
                 SymbolKind.Field);
         });
+    }
+
+    private static bool IsSimpleMemberPath(string value) {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        foreach (string part in value.Split('.')) {
+            if (part.Length == 0 || !SyntaxFacts.IsValidIdentifier(part))
+                return false;
+        }
+
+        return true;
     }
 }
