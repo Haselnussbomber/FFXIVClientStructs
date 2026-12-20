@@ -387,7 +387,7 @@ public sealed partial class InteropGenerator {
 
                     SpanInfo spanInfo = new(
                         fieldSymbol.Name,
-                        pointerTypeSymbol.PointedAtType.GetFullyQualifiedName(),
+                        pointerTypeSymbol.PointedAtType.GetFullyQualifiedName(), // TODO: convert * to Pointer<>
                         length
                     );
 

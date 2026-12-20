@@ -42,6 +42,8 @@ public sealed class GenerateSpanAttributeIsValidAnalyzer : DiagnosticAnalyzer {
                         fieldSymbol.Locations.FirstOrDefault(),
                         fieldSymbol.Name));
                 }
+
+                // TODO: report when auto length field was not found
             },
                 SymbolKind.Field);
         });
