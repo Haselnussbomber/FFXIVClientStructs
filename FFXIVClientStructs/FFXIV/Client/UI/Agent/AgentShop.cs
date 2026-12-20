@@ -18,9 +18,9 @@ public unsafe partial struct AgentShop {
 
     [FieldOffset(0xAC)] public uint DialogAddonId; // also not always used
 
-    [FieldOffset(0xB8)] public ShopItem* ItemReceive;
-    [FieldOffset(0xC0)] public ShopItem* ItemCost; // there is 3 of these for every item
-    [FieldOffset(0xC8)] public ShopRetainerBuybackItem* ItemRetainerBuyback; // array of 20
+    [FieldOffset(0xB8), GenerateSpan] public ShopItem* ItemReceive;
+    [FieldOffset(0xC0), GenerateSpan] public ShopItem* ItemCost; // there is 3 of these for every item
+    [FieldOffset(0xC8), GenerateSpan(20)] public ShopRetainerBuybackItem* ItemRetainerBuyback; // array of 20
 
     [FieldOffset(0xD0)] public int ItemReceiveCount;
 
@@ -28,10 +28,6 @@ public unsafe partial struct AgentShop {
 
     [FieldOffset(0x100)] public int SelectedItemIndex;
     [FieldOffset(0x104)] public int SelectedItemStackSize;
-
-    public Span<ShopItem> ItemReceiveSpan => ItemReceive != null ? new Span<ShopItem>(ItemReceive, ItemReceiveCount) : [];
-    public Span<ShopItem> ItemCostSpan => ItemCost != null ? new Span<ShopItem>(ItemCost, ItemCostCount) : [];
-    public Span<ShopRetainerBuybackItem> ItemRetainerBuybackSpan => ItemRetainerBuyback != null ? new Span<ShopRetainerBuybackItem>(ItemRetainerBuyback, 20) : [];
 
     [StructLayout(LayoutKind.Explicit, Size = 0x240)]
     public struct ShopItem {

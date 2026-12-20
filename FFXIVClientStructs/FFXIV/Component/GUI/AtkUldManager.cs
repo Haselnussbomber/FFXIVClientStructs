@@ -9,13 +9,13 @@ namespace FFXIVClientStructs.FFXIV.Component.GUI;
 [GenerateInterop]
 [StructLayout(LayoutKind.Explicit, Size = 0x90)]
 public unsafe partial struct AtkUldManager {
-    [FieldOffset(0x00)] public AtkUldAsset* Assets; // array with size AssetCount, "ashd" (asset) header
-    [FieldOffset(0x08)] public AtkUldPartsList* PartsList; // array with size PartsListCount, "tphd" header
+    [FieldOffset(0x00), GenerateSpan(nameof(AssetCount))] public AtkUldAsset* Assets; // array with size AssetCount, "ashd" (asset) header
+    [FieldOffset(0x08), GenerateSpan] public AtkUldPartsList* PartsList; // array with size PartsListCount, "tphd" header
     /// <remarks>
     /// Needs to be cast to <see cref="AtkUldComponentInfo"/>* if <see cref="BaseType"/> is <see cref="AtkUldManagerBaseType.Component"/>,<br/>
     /// or to <see cref="AtkUldWidgetInfo"/>* if <see cref="BaseType"/> is <see cref="AtkUldManagerBaseType.Widget"/>.
     /// </remarks>
-    [FieldOffset(0x10)] public AtkUldObjectInfo* Objects;
+    [FieldOffset(0x10), GenerateSpan(nameof(ObjectCount))] public AtkUldObjectInfo* Objects;
     [FieldOffset(0x18)] public AtkUldComponentDataBase* ComponentData; // need to cast this to the appropriate one for your component type
     [FieldOffset(0x20)] public ushort AssetCount;
     [FieldOffset(0x22)] public ushort PartsListCount;
@@ -28,7 +28,7 @@ public unsafe partial struct AtkUldManager {
     [FieldOffset(0x40)] public ushort DrawOrderIndex;
     [FieldOffset(0x42)] public ushort NodeListCount;
     [FieldOffset(0x48)] public AtkResourceRendererManager* ResourceRendererManager;
-    [FieldOffset(0x50)] public AtkResNode** NodeList;
+    [FieldOffset(0x50), GenerateSpan] public AtkResNode** NodeList;
     [FieldOffset(0x58)] public StdLinkedList<Pointer<DuplicateObjectList>> DuplicateObjectsList; // linked list of lists of duplicates
     /// <remarks>
     /// Value may only be valid during an update call.
@@ -42,7 +42,7 @@ public unsafe partial struct AtkUldManager {
     [FieldOffset(0x88)] public AtkUldManagerBaseType BaseType;
     [FieldOffset(0x89)] public AtkLoadState LoadedState; // 3 is fully loaded
 
-    public Span<Pointer<AtkResNode>> Nodes => new(NodeList, NodeListCount);
+    [Obsolete("Use NodeListSpan")] public Span<Pointer<AtkResNode>> Nodes => new(NodeList, NodeListCount);
 
     [MemberFunction("40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 45 33 C9 4C 8B C0")]
     public partial void InitializeResourceRendererManager();

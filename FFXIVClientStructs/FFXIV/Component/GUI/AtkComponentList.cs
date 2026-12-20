@@ -17,10 +17,10 @@ public unsafe partial struct AtkComponentList : ICreatable<AtkComponentList> {
     [FieldOffset(0xD8)] public AtkComponentBase* BottomFadeComponent; // ComponentBase that has a image node
     [FieldOffset(0xE0)] public AtkComponentBase* TopFadeComponent; // ComponentBase that has a image node
     [FieldOffset(0xE8)] public ListComponentCallBackInterface* CallBackInterface;
-    [FieldOffset(0xF0)] public ListItem* ItemRendererList;
+    [FieldOffset(0xF0), GenerateSpan(nameof(AllocatedItemRendererListLength))] public ListItem* ItemRendererList;
     [FieldOffset(0xF8)] public int AllocatedItemRendererListLength;
     // 4 bytes nothing?
-    [FieldOffset(0x100)] public CategoryItem* CategoryItemRendererList;
+    [FieldOffset(0x100), GenerateSpan(nameof(NumCategoryRenderers))] public CategoryItem* CategoryItemRendererList;
     [FieldOffset(0x108)] public AtkDragDropInterface* DragDropInterface;
     [FieldOffset(0x110)] public AtkComponentListItemRenderer* DraggingListItemRenderer;
     [FieldOffset(0x118)] public CStringPointer* ItemLabels; // when set with SetItemLabels, GetItemLabel will use strings from this array
