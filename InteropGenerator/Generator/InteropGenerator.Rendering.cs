@@ -82,6 +82,12 @@ public sealed partial class InteropGenerator {
             token.ThrowIfCancellationRequested();
         }
 
+        // write span accessors for array pointers
+        if (!structInfo.SpanProperties.IsEmpty) {
+            RenderSpanProperties(structInfo, writer);
+            token.ThrowIfCancellationRequested();
+        }
+
         // write closing struct hierarchy
         for (var i = 0; i < structInfo.Hierarchy.Length; i++) {
             writer.DecreaseIndent();
@@ -468,6 +474,12 @@ public sealed partial class InteropGenerator {
                     if (bitField.HasSetter) writer.WriteLine($"set => {bitField.FieldName} = BitOps.SetBits<{bitField.BackingType}>({bitField.FieldName}, {bitField.Index}, {mask}, ({bitField.BackingType})value);");
                 }
             }
+        }
+    }
+
+    private static void RenderSpanProperties(StructInfo structInfo, IndentedTextWriter writer) {
+        foreach (SpanInfo spanProperty in structInfo.SpanProperties) {
+            writer.WriteLine($"public Span<{spanProperty.Type}> {spanProperty.PropertyName} => {spanProperty.BackingFieldName} != null ? new({spanProperty.BackingFieldName}, (int)({spanProperty.Length})) : default;");
         }
     }
 }

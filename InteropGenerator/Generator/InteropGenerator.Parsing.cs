@@ -27,7 +27,7 @@ public sealed partial class InteropGenerator {
         token.ThrowIfCancellationRequested();
 
         // collect info on struct fields
-        ParseFields(structSymbol, token, isInherited, out EquatableArray<FixedSizeArrayInfo> fixedSizeArrays, out EquatableArray<BitFieldInfo> bitFields, out EquatableArray<FieldInfo> publicFields);
+        ParseFields(structSymbol, token, isInherited, out EquatableArray<FixedSizeArrayInfo> fixedSizeArrays, out EquatableArray<BitFieldInfo> bitFields, out EquatableArray<SpanInfo> spanProperties, out EquatableArray<FieldInfo> publicFields);
         token.ThrowIfCancellationRequested();
 
         // other struct attributes
@@ -102,6 +102,7 @@ public sealed partial class InteropGenerator {
             virtualTableFunctionCount,
             fixedSizeArrays,
             bitFields,
+            spanProperties,
             inheritanceInfoBuilder.ToImmutable(),
             structSize,
             extraInheritedStructInfo);
@@ -274,10 +275,11 @@ public sealed partial class InteropGenerator {
         isInherited ? ParseInheritedAttributes(parameterSymbol, token) : null);
 
     private static void ParseFields(INamedTypeSymbol structSymbol, CancellationToken token, bool isInherited,
-        out EquatableArray<FixedSizeArrayInfo> fixedSizeArrays, out EquatableArray<BitFieldInfo> bitFields, out EquatableArray<FieldInfo> publicFields) {
+        out EquatableArray<FixedSizeArrayInfo> fixedSizeArrays, out EquatableArray<BitFieldInfo> bitFields, out EquatableArray<SpanInfo> spanProperties, out EquatableArray<FieldInfo> publicFields) {
 
         using ImmutableArrayBuilder<FixedSizeArrayInfo> fixedSizeArrayBuilder = new();
         using ImmutableArrayBuilder<BitFieldInfo> bitFieldBuilder = new();
+        using ImmutableArrayBuilder<SpanInfo> spanPropertyBuilder = new();
         using ImmutableArrayBuilder<FieldInfo> publicFieldBuilder = new();
 
         foreach (IFieldSymbol fieldSymbol in structSymbol.GetMembers().OfType<IFieldSymbol>()) {
@@ -320,58 +322,77 @@ public sealed partial class InteropGenerator {
                 if (attributeData.AttributeClass is not { } attributeSymbol)
                     continue;
 
-                if (!attributeSymbol.HasFullyQualifiedMetadataName(InteropTypeNames.BitFieldAttribute))
-                    continue;
-
-                if (!attributeData.TryGetConstructorArgument(0, out string? name) ||
-                    !attributeData.TryGetConstructorArgument(1, out int index) ||
-                    !attributeData.TryGetConstructorArgument(2, out int length))
-                    continue;
-
-                if (attributeSymbol.TypeArguments.Length != 1)
-                    continue;
-
-                // defaults
-                Accessibility accessibility = Accessibility.Public;
-                bool isPartial = false;
-                bool hasGetter = true;
-                bool hasSetter = true;
-                bool isReadonlyGetter = true;
-
-                // check partial property definition
-                foreach (IPropertySymbol propertySymbol in structSymbol.GetMembers().OfType<IPropertySymbol>()) {
-                    if (propertySymbol.Name != name)
+                if (attributeSymbol.HasFullyQualifiedMetadataName(InteropTypeNames.BitFieldAttribute)) {
+                    if (!attributeData.TryGetConstructorArgument(0, out string? name) ||
+                        !attributeData.TryGetConstructorArgument(1, out int index) ||
+                        !attributeData.TryGetConstructorArgument(2, out int length))
                         continue;
 
-                    accessibility = propertySymbol.DeclaredAccessibility;
-                    isPartial = propertySymbol.IsPartialDefinition;
-                    hasGetter = propertySymbol.GetMethod != null;
-                    hasSetter = !propertySymbol.IsReadOnly && propertySymbol.SetMethod != null;
-                    isReadonlyGetter = propertySymbol.GetMethod?.IsReadOnly ?? false;
+                    if (attributeSymbol.TypeArguments.Length != 1)
+                        continue;
 
-                    break;
+                    // defaults
+                    Accessibility accessibility = Accessibility.Public;
+                    bool isPartial = false;
+                    bool hasGetter = true;
+                    bool hasSetter = true;
+                    bool isReadonlyGetter = true;
+
+                    // check partial property definition
+                    foreach (IPropertySymbol propertySymbol in structSymbol.GetMembers().OfType<IPropertySymbol>()) {
+                        if (propertySymbol.Name != name)
+                            continue;
+
+                        accessibility = propertySymbol.DeclaredAccessibility;
+                        isPartial = propertySymbol.IsPartialDefinition;
+                        hasGetter = propertySymbol.GetMethod != null;
+                        hasSetter = !propertySymbol.IsReadOnly && propertySymbol.SetMethod != null;
+                        isReadonlyGetter = propertySymbol.GetMethod?.IsReadOnly ?? false;
+
+                        break;
+                    }
+
+                    string typeName = attributeSymbol.TypeArguments[0].GetFullyQualifiedName();
+
+                    EquatableArray<string> inheritableAttributes = ParseInheritedAttributes(fieldSymbol, token);
+
+                    BitFieldInfo bitFieldInfo = new(
+                        fieldSymbol.Name,
+                        name!,
+                        typeName,
+                        fieldSymbol.Type.GetFullyQualifiedName(),
+                        index,
+                        length,
+                        accessibility,
+                        isPartial,
+                        hasGetter,
+                        hasSetter,
+                        isReadonlyGetter,
+                        inheritableAttributes
+                    );
+
+                    bitFieldBuilder.Add(bitFieldInfo);
                 }
 
-                string typeName = attributeSymbol.TypeArguments[0].GetFullyQualifiedName();
+                if (fieldSymbol.Type is IPointerTypeSymbol pointerTypeSymbol && attributeSymbol.HasFullyQualifiedMetadataName(InteropTypeNames.GenerateSpanAttribute)) {
+                    ImmutableArray<TypedConstant> args = attributeData.ConstructorArguments;
+                    string length;
 
-                EquatableArray<string> inheritableAttributes = ParseInheritedAttributes(fieldSymbol, token);
+                    if (args.Length == 1 && args[0].Value is int fixedLength) // GenerateSpanAttribute(int fixedLength = 0)
+                        length = fixedLength == 0 ? fieldSymbol.Name + "Count" : fixedLength.ToString();
+                    else if (args.Length == 1 && args[0].Value is string lengthName) // GenerateSpanAttribute(string lengthName)
+                        length = lengthName;
+                    else
+                        continue;
 
-                BitFieldInfo bitFieldInfo = new(
-                    fieldSymbol.Name,
-                    name!,
-                    typeName,
-                    fieldSymbol.Type.GetFullyQualifiedName(),
-                    index,
-                    length,
-                    accessibility,
-                    isPartial,
-                    hasGetter,
-                    hasSetter,
-                    isReadonlyGetter,
-                    inheritableAttributes
-                );
+                    SpanInfo spanInfo = new(
+                        fieldSymbol.Name,
+                        pointerTypeSymbol.PointedAtType.GetFullyQualifiedName(),
+                        length
+                    );
 
-                bitFieldBuilder.Add(bitFieldInfo);
+                    spanPropertyBuilder.Add(spanInfo);
+                }
             }
 
             if (isInherited && fieldSymbol.DeclaredAccessibility == Accessibility.Public) {
@@ -397,6 +418,7 @@ public sealed partial class InteropGenerator {
 
         fixedSizeArrays = fixedSizeArrayBuilder.ToImmutable();
         bitFields = bitFieldBuilder.ToImmutable();
+        spanProperties = spanPropertyBuilder.ToImmutable();
         publicFields = publicFieldBuilder.ToImmutable();
     }
 

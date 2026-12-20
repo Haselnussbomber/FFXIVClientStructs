@@ -29,7 +29,7 @@ public sealed class GenerateStringOverloadsAttributeIsValidAnalyzer : Diagnostic
                 if (!methodSymbol.HasAttributeWithType(generateStringOverloadsAttribute))
                     return;
 
-                var hasValidParameter = false;
+                bool hasValidParameter = false;
 
                 foreach (IParameterSymbol parameterSymbol in methodSymbol.Parameters) {
                     bool hasStringIgnore = parameterSymbol.HasAttributeWithType(stringIgnoreAttribute);
@@ -46,7 +46,6 @@ public sealed class GenerateStringOverloadsAttributeIsValidAnalyzer : Diagnostic
                             hasValidParameter = true;
                     }
                 }
-
 
                 if (!hasValidParameter) {
                     context.ReportDiagnostic(Diagnostic.Create(

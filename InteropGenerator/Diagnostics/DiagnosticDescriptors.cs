@@ -305,4 +305,14 @@ internal static class DiagnosticDescriptors {
         DiagnosticSeverity.Error,
         true,
         "A bit field of type bool is required to have a length of 1 bit.");
+
+    public static readonly DiagnosticDescriptor GenerateSpanMustBeValidPointer = new(
+        "CSIG0501",
+        "GenerateSpan must be used on a pointer with a valid type",
+        "Field {0} must be a typed pointer",
+        "InteropGenerator.Field",
+        DiagnosticSeverity.Error,
+        true,
+        "A field marked for span generation does not have a typed pointer."
+    );
 }

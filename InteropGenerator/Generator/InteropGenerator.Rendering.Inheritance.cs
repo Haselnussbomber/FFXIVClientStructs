@@ -143,6 +143,14 @@ public sealed partial class InteropGenerator {
         }
 
         token.ThrowIfCancellationRequested();
+
+        // inherited span properties
+        foreach ((StructInfo inheritedStruct, string path, _) in resolvedInheritanceOrder) {
+            if (!inheritedStruct.SpanProperties.IsEmpty)
+                RenderSpanProperties(inheritedStruct, path, writer);
+        }
+
+        token.ThrowIfCancellationRequested();
     }
 
     private static int ResolveInheritanceOrder(StructInfo structInfo, string path, int absoluteOffset, int curParentOffset, int index, ImmutableArray<StructInfo> inheritedStructs, ImmutableArrayBuilder<(StructInfo inheritedStruct, string path, int offset)> resolvedInheritanceOrder, ref bool hasPrimaryVirtualFunctions) {
@@ -366,6 +374,14 @@ public sealed partial class InteropGenerator {
                 }
                 writer.WriteLine($"public BitArray {fixedSizeArrayInfo.GetPublicFieldName()}BitArray => {path}.{fixedSizeArrayInfo.GetPublicFieldName()}BitArray;");
             }
+        }
+    }
+
+    private static void RenderSpanProperties(StructInfo inheritedStruct, string path, IndentedTextWriter writer) {
+        foreach (SpanInfo spanInfo in inheritedStruct.SpanProperties) {
+            writer.WriteLine($"""/// <inheritdoc cref="{inheritedStruct.FullyQualifiedMetadataName}.{spanInfo.PropertyName}" />""");
+            writer.WriteLine($"""/// <remarks>Property inherited from parent class <see cref="{inheritedStruct.FullyQualifiedMetadataName}">{inheritedStruct.Name}</see>.</remarks>""");
+            writer.WriteLine($"public Span<{spanInfo.Type}> {spanInfo.PropertyName} => {path}.{spanInfo.PropertyName};");
         }
     }
 }
